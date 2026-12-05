@@ -1,0 +1,227 @@
+{
+  "source": "Garmin Sync (06:14)",
+  "device": "Garmin Connect",
+  "days": [
+    {
+      "date": "2026-11-29",
+      "label": "Nov 29",
+      "hrv": 52,
+      "rhr": 49,
+      "resp": 14.0,
+      "bodyBatteryMax": 85,
+      "stressAvg": 24,
+      "sleepSec": 19899,
+      "sleepNeedSec": 28800,
+      "sleepDeepSec": 3420,
+      "sleepRemSec": 3720,
+      "sleepLightSec": 12780,
+      "sleepAwakeSec": 2520,
+      "caloriesActive": 456,
+      "steps": 8781,
+      "activities": [
+        {
+          "name": "Stair Stepper",
+          "type": "Stair Climbing",
+          "durationMin": 15,
+          "avgHr": 138,
+          "maxHr": 163,
+          "calories": 138,
+          "strain": 2.0
+        },
+        {
+          "name": "Lifting",
+          "type": "Strength Training",
+          "durationMin": 82,
+          "avgHr": 106,
+          "maxHr": 152,
+          "calories": 347,
+          "strain": 5.8
+        }
+      ]
+    },
+    {
+      "date": "2026-11-30",
+      "label": "Nov 30",
+      "hrv": 47,
+      "rhr": 51,
+      "resp": 14.0,
+      "bodyBatteryMax": 80,
+      "stressAvg": 24,
+      "sleepSec": 22080,
+      "sleepNeedSec": 28800,
+      "sleepDeepSec": 6120,
+      "sleepRemSec": 3960,
+      "sleepLightSec": 12000,
+      "sleepAwakeSec": 60,
+      "caloriesActive": 422,
+      "steps": 6851,
+      "activities": [
+        {
+          "name": "Tauranga Walk",
+          "type": "Walking",
+          "durationMin": 19,
+          "avgHr": 119,
+          "maxHr": 146,
+          "calories": 99,
+          "strain": 2.0
+        },
+        {
+          "name": "Lifting",
+          "type": "Strength Training",
+          "durationMin": 13,
+          "avgHr": 100,
+          "maxHr": 147,
+          "calories": 56,
+          "strain": 2.0
+        },
+        {
+          "name": "Stair Stepper",
+          "type": "Stair Climbing",
+          "durationMin": 13,
+          "avgHr": 144,
+          "maxHr": 156,
+          "calories": 130,
+          "strain": 2.0
+        },
+        {
+          "name": "Lifting",
+          "type": "Strength Training",
+          "durationMin": 39,
+          "avgHr": 108,
+          "maxHr": 148,
+          "calories": 187,
+          "strain": 2.8
+        }
+      ]
+    },
+    {
+      "date": "2026-12-01",
+      "label": "Dec 01",
+      "hrv": 47,
+      "rhr": 51,
+      "resp": 14.0,
+      "bodyBatteryMax": 88,
+      "stressAvg": 19,
+      "sleepSec": 27840,
+      "sleepNeedSec": 28800,
+      "sleepDeepSec": 3780,
+      "sleepRemSec": 4620,
+      "sleepLightSec": 19440,
+      "sleepAwakeSec": 3900,
+      "caloriesActive": 55,
+      "steps": 4225,
+      "activities": []
+    },
+    {
+      "date": "2026-12-02",
+      "label": "Dec 02",
+      "hrv": 53,
+      "rhr": 49,
+      "resp": 14.0,
+      "bodyBatteryMax": 100,
+      "stressAvg": 23,
+      "sleepSec": 31440,
+      "sleepNeedSec": 28800,
+      "sleepDeepSec": 6240,
+      "sleepRemSec": 7320,
+      "sleepLightSec": 17880,
+      "sleepAwakeSec": 480,
+      "caloriesActive": 235,
+      "steps": 8503,
+      "activities": [
+        {
+          "name": "Lifting",
+          "type": "Strength Training",
+          "durationMin": 58,
+          "avgHr": 105,
+          "maxHr": 173,
+          "calories": 248,
+          "strain": 4.1
+        }
+      ]
+    },
+    {
+      "date": "2026-12-03",
+      "label": "Dec 03",
+      "hrv": 47,
+      "rhr": 52,
+      "resp": 14.0,
+      "bodyBatteryMax": 88,
+      "stressAvg": 29,
+      "sleepSec": 25980,
+      "sleepNeedSec": 28800,
+      "sleepDeepSec": 2700,
+      "sleepRemSec": 2880,
+      "sleepLightSec": 20400,
+      "sleepAwakeSec": 3120,
+      "caloriesActive": 282,
+      "steps": 9762,
+      "activities": [
+        {
+          "name": "Tauranga Road Bike",
+          "type": "Road Biking",
+          "durationMin": 17,
+          "avgHr": 139,
+          "maxHr": 180,
+          "calories": 165,
+          "strain": 2.0
+        }
+      ]
+    },
+    {
+      "date": "2026-12-04",
+      "label": "Yesterday",
+      "hrv": 50,
+      "rhr": 48,
+      "resp": 14.0,
+      "bodyBatteryMax": 95,
+      "stressAvg": 27,
+      "sleepSec": 29100,
+      "sleepNeedSec": 28800,
+      "sleepDeepSec": 3540,
+      "sleepRemSec": 6480,
+      "sleepLightSec": 19080,
+      "sleepAwakeSec": 1920,
+      "caloriesActive": 301,
+      "steps": 11856,
+      "activities": [
+        {
+          "name": "Tauranga Walk",
+          "type": "Walking",
+          "durationMin": 18,
+          "avgHr": 102,
+          "maxHr": 122,
+          "calories": 84,
+          "strain": 2.0
+        },
+        {
+          "name": "Lifting",
+          "type": "Strength Training",
+          "durationMin": 2,
+          "avgHr": 126,
+          "maxHr": 144,
+          "calories": 3,
+          "strain": 2.0
+        }
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "label": "Today",
+      "hrv": 51,
+      "rhr": 49,
+      "resp": 14.0,
+      "bodyBatteryMax": 89,
+      "stressAvg": 21,
+      "sleepSec": 23460,
+      "sleepNeedSec": 28800,
+      "sleepDeepSec": 4320,
+      "sleepRemSec": 2220,
+      "sleepLightSec": 16920,
+      "sleepAwakeSec": 1140,
+      "caloriesActive": 60,
+      "steps": 4946,
+      "activities": []
+    }
+  ]
+}

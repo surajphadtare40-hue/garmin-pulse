@@ -1,0 +1,28 @@
+name: Auto Sync Garmin Data
+on:
+  schedule:
+    - cron: "0 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install garminconnect
+      - name: Fetch Garmin data
+        env:
+          GARMIN_EMAIL: ${{ secrets.GARMIN_EMAIL }}
+          GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
+        run: python3 update_garmin_json.py
+      - name: Save data
+        run: |
+          git config user.name "Garmin Bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add garmin_data.json
+          git diff --staged --quiet || git commit -m "Update Garmin data"
+          git push

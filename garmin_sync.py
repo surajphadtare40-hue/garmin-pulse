@@ -114,6 +114,8 @@ def fetch_garmin_days(client, num_days=7):
             "hrv": hrv_val,
             "rhr": round(stats.get("restingHeartRate") or 52),
             "resp": round(daily_sleep.get("averageRespirationValue") or 14.5, 1),
+            "spo2": round(daily_sleep.get("averageSpO2Value") or stats.get("averageSpo2") or 98),
+            "vo2Max": round(stats.get("vo2MaxValue") or 52),
             "bodyBatteryMax": round(stats.get("bodyBatteryHighestValue") or 80),
             "stressAvg": round(stats.get("averageStressLevel") or 25),
             "sleepSec": total_sleep,

@@ -1,0 +1,9 @@
+{
+  "name": "Garmin Pulse — WHOOP-Style Fitness",
+  "short_name": "Garmin Pulse",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#090b0e",
+  "theme_color": "#090b0e",
+  "orientation": "portrait"
+}

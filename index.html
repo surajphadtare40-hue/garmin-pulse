@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Garmin Pulse — WHOOP-Style Recovery &amp; Healthspan</title>
+  <title>Garmin Pulse — WHOOP-Style Deep Analytics</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Garmin Pulse" />
+  <link rel="manifest" href="./manifest.json" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -25,7 +26,7 @@
       background-color: var(--bg-primary);
       color: #f8fafc;
       -webkit-font-smoothing: antialiased;
-      padding-bottom: 96px;
+      padding-bottom: 98px;
     }
     .card {
       background-color: var(--bg-card);
@@ -40,7 +41,7 @@
     }
     .nav-pill.active {
       color: #ffffff;
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.09);
     }
     @keyframes auraPulse {
       0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.92; }
@@ -70,7 +71,6 @@
         </div>
       </div>
 
-      <!-- Date Switcher -->
       <div class="flex items-center gap-1 rounded-full border border-[#242a34] bg-[#13161b] px-2 py-1">
         <button id="prev-day-btn" type="button" class="rounded-full p-1 text-slate-400 hover:bg-[#232832] hover:text-white" aria-label="Previous day">
           <i data-lucide="chevron-left" class="h-4 w-4"></i>
@@ -81,22 +81,25 @@
         </button>
       </div>
 
-      <label class="cursor-pointer rounded-full border border-[#242a34] bg-[#13161b] p-2 text-slate-300 hover:bg-[#1b1f26]" title="Import JSON/CSV">
-        <i data-lucide="upload" class="h-4 w-4 text-[#00a3ff]"></i>
-        <input id="file-import-input" type="file" accept=".json,.csv" class="hidden" />
-      </label>
+      <div class="flex items-center gap-1.5">
+        <button id="manual-sync-btn" type="button" class="rounded-full border border-[#242a34] bg-[#13161b] px-2.5 py-1.5 text-[11px] font-bold text-[#16d66b] hover:bg-[#1b1f26]" title="Sync Now">Sync</button>
+        <label class="cursor-pointer rounded-full border border-[#242a34] bg-[#13161b] p-2 text-slate-300 hover:bg-[#1b1f26]" title="Import JSON">
+          <i data-lucide="upload" class="h-4 w-4 text-[#00a3ff]"></i>
+          <input id="file-import-input" type="file" accept=".json" class="hidden" />
+        </label>
+      </div>
     </div>
   </header>
 
   <div id="toast" class="pointer-events-none fixed bottom-24 right-4 z-50 hidden rounded-xl border border-[#242a34] bg-[#1b1f26] px-4 py-2.5 text-xs font-medium text-white shadow-xl"></div>
 
   <main class="mx-auto max-w-5xl px-4 pt-5 space-y-5">
-    <!-- TAB 1: HOME (WHOOP Overview) -->
+    <!-- TAB 1: HOME -->
     <section id="tab-home" class="space-y-5">
-      <!-- 3 Hero Rings -->
+      <!-- 3 Tappable Hero Rings -->
       <div class="grid grid-cols-3 gap-2.5 sm:gap-4">
-        <div class="card p-3 sm:p-5 flex flex-col items-center text-center">
-          <span class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">Sleep</span>
+        <button type="button" data-open-detail="sleep" class="card p-3 sm:p-5 flex flex-col items-center text-center hover:border-[#7c8bff]/60 transition">
+          <span class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">Sleep ▾</span>
           <div class="relative my-2 flex h-24 w-24 sm:h-36 sm:w-36 items-center justify-center">
             <svg class="h-full w-full" viewBox="0 0 140 140">
               <circle class="ring-track" cx="70" cy="70" r="56" fill="none" stroke-width="11" />
@@ -107,10 +110,10 @@
               <span id="sleep-duration-pill" class="text-[10px] text-[#7c8bff] font-semibold">--h --m</span>
             </div>
           </div>
-        </div>
+        </button>
 
-        <div class="card p-3 sm:p-5 flex flex-col items-center text-center">
-          <span class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">Recovery</span>
+        <button type="button" data-open-detail="recovery" class="card p-3 sm:p-5 flex flex-col items-center text-center hover:border-[#16d66b]/60 transition">
+          <span class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">Recovery ▾</span>
           <div class="relative my-2 flex h-24 w-24 sm:h-36 sm:w-36 items-center justify-center">
             <svg class="h-full w-full" viewBox="0 0 140 140">
               <circle class="ring-track" cx="70" cy="70" r="56" fill="none" stroke-width="11" />
@@ -121,10 +124,10 @@
               <span id="recovery-pill" class="text-[10px] font-bold uppercase text-[#16d66b]">Optimal</span>
             </div>
           </div>
-        </div>
+        </button>
 
-        <div class="card p-3 sm:p-5 flex flex-col items-center text-center">
-          <span class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">Strain</span>
+        <button type="button" data-open-detail="strain" class="card p-3 sm:p-5 flex flex-col items-center text-center hover:border-[#00a3ff]/60 transition">
+          <span class="text-[10px] sm:text-xs font-bold uppercase tracking-wider text-slate-400">Strain ▾</span>
           <div class="relative my-2 flex h-24 w-24 sm:h-36 sm:w-36 items-center justify-center">
             <svg class="h-full w-full" viewBox="0 0 140 140">
               <circle class="ring-track" cx="70" cy="70" r="56" fill="none" stroke-width="11" />
@@ -135,7 +138,7 @@
               <span id="strain-target-pill" class="text-[10px] text-[#00a3ff] font-semibold">Target 14+</span>
             </div>
           </div>
-        </div>
+        </button>
       </div>
 
       <!-- Coach Banner -->
@@ -151,50 +154,71 @@
         </div>
       </div>
 
-      <!-- My Dashboard (WHOOP-style clean metric rows) -->
-      <div class="space-y-2.5">
-        <h3 class="text-sm font-bold text-white px-1">My Dashboard</h3>
-        <div class="card divide-y divide-[#242a34]">
-          <div class="flex items-center justify-between px-4 py-3.5">
-            <div class="flex items-center gap-3">
-              <i data-lucide="footprints" class="h-4 w-4 text-slate-400"></i>
-              <span class="text-xs font-bold tracking-wider uppercase text-slate-200">Steps</span>
-            </div>
-            <span id="row-steps" class="text-sm font-bold text-white">--</span>
+      <!-- Daily Suggested Workout + Sleep Coach -->
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div class="card p-4 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-[#00a3ff]">Daily Suggested Workout</span>
+            <span id="training-status-pill" class="rounded-full bg-[#16d66b]/15 px-2 py-0.5 text-[10px] font-bold text-[#16d66b]">Productive</span>
           </div>
-          <div class="flex items-center justify-between px-4 py-3.5">
-            <div class="flex items-center gap-3">
-              <i data-lucide="gauge" class="h-4 w-4 text-slate-400"></i>
-              <span class="text-xs font-bold tracking-wider uppercase text-slate-200">VO₂ Max</span>
-            </div>
-            <span id="row-vo2" class="text-sm font-bold text-white">--</span>
+          <p id="suggested-workout-title" class="text-sm font-bold text-white">--</p>
+          <p id="suggested-workout-desc" class="text-xs text-slate-400">--</p>
+        </div>
+
+        <div class="card p-4 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-[#7c8bff]">Sleep Coach</span>
+            <span id="sleep-need-pill" class="rounded-full bg-[#7c8bff]/15 px-2 py-0.5 text-[10px] font-bold text-[#7c8bff]">Need: 8h 00m</span>
           </div>
-          <div class="flex items-center justify-between px-4 py-3.5">
-            <div class="flex items-center gap-3">
-              <i data-lucide="flame" class="h-4 w-4 text-slate-400"></i>
-              <span class="text-xs font-bold tracking-wider uppercase text-slate-200">Active Calories</span>
-            </div>
-            <span id="row-calories" class="text-sm font-bold text-white">-- kcal</span>
-          </div>
-          <div class="flex items-center justify-between px-4 py-3.5">
-            <div class="flex items-center gap-3">
-              <i data-lucide="battery-charging" class="h-4 w-4 text-slate-400"></i>
-              <span class="text-xs font-bold tracking-wider uppercase text-slate-200">Body Battery Peak</span>
-            </div>
-            <span id="row-bb" class="text-sm font-bold text-[#16d66b]">-- / 100</span>
-          </div>
+          <p id="sleep-coach-bedtime" class="text-sm font-bold text-white">Recommended Bedtime: --</p>
+          <p id="sleep-coach-desc" class="text-xs text-slate-400">Calculated from today's Strain + Sleep Debt</p>
         </div>
       </div>
 
-      <!-- Strain & Recovery 7-Day Chart -->
+      <!-- My Dashboard (Tappable rows into Trend View) -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between px-1">
+          <h3 class="text-sm font-bold text-white">My Dashboard</h3>
+          <span class="text-[11px] text-slate-400">Tap any row for Trends</span>
+        </div>
+        <div class="card divide-y divide-[#242a34]">
+          <button type="button" data-trend-metric="steps" class="w-full flex items-center justify-between px-4 py-3.5 hover:bg-[#1b1f26] transition text-left">
+            <span class="flex items-center gap-3"><i data-lucide="footprints" class="h-4 w-4 text-slate-400"></i><span class="text-xs font-bold tracking-wider uppercase text-slate-200">Steps</span></span>
+            <span class="flex items-center gap-2"><span id="row-steps" class="text-sm font-bold text-white">--</span><i data-lucide="chevron-right" class="h-4 w-4 text-slate-500"></i></span>
+          </button>
+          <button type="button" data-trend-metric="vo2Max" class="w-full flex items-center justify-between px-4 py-3.5 hover:bg-[#1b1f26] transition text-left">
+            <span class="flex items-center gap-3"><i data-lucide="gauge" class="h-4 w-4 text-slate-400"></i><span class="text-xs font-bold tracking-wider uppercase text-slate-200">VO₂ Max</span></span>
+            <span class="flex items-center gap-2"><span id="row-vo2" class="text-sm font-bold text-white">--</span><i data-lucide="chevron-right" class="h-4 w-4 text-slate-500"></i></span>
+          </button>
+          <button type="button" data-trend-metric="calories" class="w-full flex items-center justify-between px-4 py-3.5 hover:bg-[#1b1f26] transition text-left">
+            <span class="flex items-center gap-3"><i data-lucide="flame" class="h-4 w-4 text-slate-400"></i><span class="text-xs font-bold tracking-wider uppercase text-slate-200">Calories</span></span>
+            <span class="flex items-center gap-2"><span id="row-calories" class="text-sm font-bold text-white">-- kcal</span><i data-lucide="chevron-right" class="h-4 w-4 text-slate-500"></i></span>
+          </button>
+          <button type="button" data-trend-metric="weight" class="w-full flex items-center justify-between px-4 py-3.5 hover:bg-[#1b1f26] transition text-left">
+            <span class="flex items-center gap-3"><i data-lucide="scale" class="h-4 w-4 text-slate-400"></i><span class="text-xs font-bold tracking-wider uppercase text-slate-200">Weight &amp; Lean Mass</span></span>
+            <span class="flex items-center gap-2"><span id="row-weight" class="text-sm font-bold text-white">-- kg</span><i data-lucide="chevron-right" class="h-4 w-4 text-slate-500"></i></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Strain & Recovery Chart -->
       <div class="card p-5">
         <div class="flex items-center justify-between mb-3">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Strain &amp; Recovery (7 Days)</h3>
-          <span class="text-[11px] text-slate-400">0–21 Strain vs %</span>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Strain &amp; Recovery</h3>
+          <span class="text-[11px] text-slate-400">Last 7 Days</span>
         </div>
-        <div class="relative h-64">
+        <div class="relative h-60">
           <canvas id="strain-recovery-chart"></canvas>
         </div>
+      </div>
+
+      <!-- Race Time Predictors (from VO2 Max) -->
+      <div class="card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Race Time Predictors</h3>
+          <span id="race-vo2-badge" class="text-[11px] font-semibold text-[#00a3ff]">VO₂ Max --</span>
+        </div>
+        <div id="race-predictors-grid" class="grid grid-cols-4 gap-2 text-center"></div>
       </div>
 
       <!-- Today's Activities -->
@@ -207,49 +231,117 @@
       </div>
     </section>
 
-    <!-- TAB 2: HEALTH MONITOR (WHOOP Health Monitor 5-Card Grid + Sleep) -->
-    <section id="tab-health" class="hidden space-y-5">
-      <h2 class="text-center text-xs font-bold tracking-widest uppercase text-slate-300">Health Monitor</h2>
+    <!-- DETAIL SUB-VIEW: SLEEP / RECOVERY / STRAIN (from PDF Pages 1-11) -->
+    <section id="tab-detail" class="hidden space-y-5">
+      <div class="flex items-center justify-between">
+        <button id="detail-back-btn" type="button" class="flex items-center gap-1 text-xs font-bold text-slate-300 hover:text-white">
+          <i data-lucide="chevron-left" class="h-4 w-4"></i> Back
+        </button>
+        <h2 id="detail-title" class="text-xs font-bold tracking-widest uppercase text-slate-300">Detail</h2>
+        <span class="w-12"></span>
+      </div>
 
-      <div class="grid grid-cols-2 gap-3">
-        <div class="card p-4">
-          <div class="flex items-center gap-2 text-slate-400">
-            <i data-lucide="wind" class="h-4 w-4"></i>
-            <span class="text-[11px] font-bold uppercase tracking-wider">Respiratory Rate</span>
-          </div>
-          <p class="mt-3 text-2xl font-extrabold text-white"><span id="metric-resp">--</span> <span class="text-xs font-normal text-slate-400">rpm</span></p>
-          <p id="metric-resp-delta" class="mt-1 text-[11px] text-[#16d66b]">In baseline</p>
-        </div>
+      <div id="detail-content" class="space-y-4"></div>
+    </section>
 
-        <div class="card p-4">
-          <div class="flex items-center gap-2 text-slate-400">
-            <i data-lucide="droplet" class="h-4 w-4 text-[#00a3ff]"></i>
-            <span class="text-[11px] font-bold uppercase tracking-wider">Blood Oxygen (SpO₂)</span>
-          </div>
-          <p class="mt-3 text-2xl font-extrabold text-white"><span id="metric-spo2">--</span><span class="text-xs font-normal text-slate-400">%</span></p>
-          <p class="mt-1 text-[11px] text-slate-400">Overnight avg</p>
-        </div>
+    <!-- TAB 2: TREND VIEW (from PDF Pages 12-17) -->
+    <section id="tab-trends" class="hidden space-y-5">
+      <h2 class="text-center text-xs font-bold tracking-widest uppercase text-slate-300">Trend View</h2>
 
-        <div class="card p-4">
-          <div class="flex items-center gap-2 text-slate-400">
-            <i data-lucide="heart" class="h-4 w-4 text-[#ff3b5c]"></i>
-            <span class="text-[11px] font-bold uppercase tracking-wider">RHR</span>
-          </div>
-          <p class="mt-3 text-2xl font-extrabold text-white"><span id="metric-rhr">--</span> <span class="text-xs font-normal text-slate-400">bpm</span></p>
-          <p id="metric-rhr-delta" class="mt-1 text-[11px] text-slate-400">--</p>
-        </div>
+      <div class="flex items-center justify-between gap-3">
+        <select id="trend-metric-select" class="w-full rounded-xl border border-[#242a34] bg-[#13161b] px-3.5 py-2.5 text-xs font-bold uppercase tracking-wider text-white">
+          <option value="recovery">Recovery (%)</option>
+          <option value="vo2Max">VO₂ Max (mL/kg/min)</option>
+          <option value="calories">Calories (kcal)</option>
+          <option value="resp">Respiratory Rate (rpm)</option>
+          <option value="hrv">HRV (ms)</option>
+          <option value="sleep">Sleep Performance (%)</option>
+          <option value="strain">Day Strain (0–21)</option>
+          <option value="steps">Steps</option>
+          <option value="weight">Weight (kg)</option>
+          <option value="leanMass">Lean Body Mass (%)</option>
+        </select>
 
-        <div class="card p-4">
-          <div class="flex items-center gap-2 text-slate-400">
-            <i data-lucide="heart-pulse" class="h-4 w-4 text-[#16d66b]"></i>
-            <span class="text-[11px] font-bold uppercase tracking-wider">HRV</span>
-          </div>
-          <p class="mt-3 text-2xl font-extrabold text-white"><span id="metric-hrv">--</span> <span class="text-xs font-normal text-slate-400">ms</span></p>
-          <p id="metric-hrv-delta" class="mt-1 text-[11px] text-slate-400">--</p>
+        <div class="flex shrink-0 rounded-xl border border-[#242a34] bg-[#13161b] p-1">
+          <button type="button" data-range="7" class="range-btn active rounded-lg bg-[#232832] px-2.5 py-1.5 text-xs font-bold text-white">W</button>
+          <button type="button" data-range="30" class="range-btn rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-400">M</button>
+          <button type="button" data-range="180" class="range-btn rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-400">6M</button>
+          <button type="button" data-range="999" class="range-btn rounded-lg px-2.5 py-1.5 text-xs font-bold text-slate-400">ALL</button>
         </div>
       </div>
 
-      <!-- Sleep Stages -->
+      <div class="card p-5 space-y-3">
+        <div class="flex items-baseline justify-between">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Average</span>
+            <p id="trend-avg-value" class="text-3xl font-extrabold text-white">--</p>
+          </div>
+          <span id="trend-delta-pill" class="rounded-lg bg-[#232832] px-2.5 py-1 text-[11px] font-bold text-slate-300">-- vs prior</span>
+        </div>
+        <p id="trend-insight-text" class="text-xs text-slate-300 leading-relaxed">--</p>
+        <div class="relative h-64 pt-2">
+          <canvas id="trend-main-chart"></canvas>
+        </div>
+      </div>
+
+      <!-- Recovery Breakdown (Green / Yellow / Red Days) -->
+      <div id="recovery-breakdown-card" class="card p-5 space-y-3 hidden">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Recovery Breakdown (Days)</h3>
+        <div id="recovery-breakdown-bar" class="flex h-3 w-full overflow-hidden rounded-full bg-[#232832]"></div>
+        <div id="recovery-breakdown-legend" class="space-y-1.5 text-xs"></div>
+      </div>
+
+      <!-- Manual Weight / Body Fat Entry (for Weight & Lean Mass) -->
+      <div id="manual-body-card" class="card p-4 space-y-3 hidden">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">+ Add Measurement</h3>
+        <div class="grid grid-cols-2 gap-2.5">
+          <input id="input-weight-kg" type="number" step="0.1" placeholder="Weight (kg)" class="rounded-xl border border-[#242a34] bg-[#1b1f26] px-3 py-2 text-xs text-white" />
+          <input id="input-bodyfat-pct" type="number" step="0.1" placeholder="Body Fat (%)" class="rounded-xl border border-[#242a34] bg-[#1b1f26] px-3 py-2 text-xs text-white" />
+        </div>
+        <button id="save-body-btn" type="button" class="w-full rounded-xl bg-[#16d66b] py-2 text-xs font-bold text-black hover:bg-[#14c060] transition">Save Measurement</button>
+      </div>
+    </section>
+
+    <!-- TAB 3: HEALTH MONITOR -->
+    <section id="tab-health" class="hidden space-y-5">
+      <h2 class="text-center text-xs font-bold tracking-widest uppercase text-slate-300">Health Monitor</h2>
+      <div id="baseline-alert-banner" class="card p-3.5 flex items-center gap-3 border-l-4 border-l-[#16d66b]">
+        <i data-lucide="shield-check" class="h-4 w-4 text-[#16d66b] shrink-0"></i>
+        <p id="baseline-alert-text" class="text-xs text-slate-200">All 5 health metrics are within your personal 30-day baseline.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div class="card p-4">
+          <div class="flex items-center gap-2 text-slate-400"><i data-lucide="wind" class="h-4 w-4"></i><span class="text-[11px] font-bold uppercase">Respiratory Rate</span></div>
+          <p class="mt-3 text-2xl font-extrabold text-white"><span id="metric-resp">--</span> <span class="text-xs font-normal text-slate-400">rpm</span></p>
+          <p id="metric-resp-delta" class="mt-1 text-[11px] text-[#16d66b]">In baseline</p>
+        </div>
+        <div class="card p-4">
+          <div class="flex items-center gap-2 text-slate-400"><i data-lucide="droplet" class="h-4 w-4 text-[#00a3ff]"></i><span class="text-[11px] font-bold uppercase">Blood Oxygen</span></div>
+          <p class="mt-3 text-2xl font-extrabold text-white"><span id="metric-spo2">--</span><span class="text-xs font-normal text-slate-400">%</span></p>
+          <p class="mt-1 text-[11px] text-slate-400">Overnight SpO₂</p>
+        </div>
+        <div class="card p-4">
+          <div class="flex items-center gap-2 text-slate-400"><i data-lucide="heart" class="h-4 w-4 text-[#ff3b5c]"></i><span class="text-[11px] font-bold uppercase">RHR</span></div>
+          <p class="mt-3 text-2xl font-extrabold text-white"><span id="metric-rhr">--</span> <span class="text-xs font-normal text-slate-400">bpm</span></p>
+          <p id="metric-rhr-delta" class="mt-1 text-[11px] text-slate-400">--</p>
+        </div>
+        <div class="card p-4">
+          <div class="flex items-center gap-2 text-slate-400"><i data-lucide="heart-pulse" class="h-4 w-4 text-[#16d66b]"></i><span class="text-[11px] font-bold uppercase">HRV</span></div>
+          <p class="mt-3 text-2xl font-extrabold text-white"><span id="metric-hrv">--</span> <span class="text-xs font-normal text-slate-400">ms</span></p>
+          <p id="metric-hrv-delta" class="mt-1 text-[11px] text-slate-400">--</p>
+        </div>
+        <div class="card p-4">
+          <div class="flex items-center gap-2 text-slate-400"><i data-lucide="thermometer" class="h-4 w-4 text-[#f5c518]"></i><span class="text-[11px] font-bold uppercase">Skin Temp</span></div>
+          <p class="mt-3 text-2xl font-extrabold text-white"><span id="metric-temp">--</span> <span class="text-xs font-normal text-slate-400">°C</span></p>
+          <p class="mt-1 text-[11px] text-slate-400">Overnight baseline</p>
+        </div>
+        <div class="card p-4">
+          <div class="flex items-center gap-2 text-slate-400"><i data-lucide="zap" class="h-4 w-4 text-[#00a3ff]"></i><span class="text-[11px] font-bold uppercase">Training Readiness</span></div>
+          <p class="mt-3 text-2xl font-extrabold text-white"><span id="metric-readiness">--</span> <span class="text-xs font-normal text-slate-400">/ 100</span></p>
+          <p class="mt-1 text-[11px] text-slate-400">Garmin readiness</p>
+        </div>
+      </div>
+
       <div class="card p-5 space-y-4">
         <div class="flex items-center justify-between">
           <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Sleep Stages</h3>
@@ -259,18 +351,36 @@
         <div id="sleep-stages-legend" class="grid grid-cols-2 gap-2.5 sm:grid-cols-4"></div>
       </div>
 
-      <div class="card p-5">
-        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-3">7-Day HRV Trend</h3>
-        <div class="relative h-64">
-          <canvas id="hrv-chart"></canvas>
+      <!-- Behavior Insights & Journal -->
+      <div class="card p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Behavior Insights &amp; Journal</h3>
+          <span class="text-[11px] text-slate-400">Tap to log today</span>
+        </div>
+        <div id="journal-toggles" class="grid grid-cols-2 gap-2.5"></div>
+        <div id="behavior-insights-list" class="space-y-2 pt-2"></div><p id="behavior-insight-summary" class="text-xs text-slate-400 pt-1"></p>
+      </div>
+    </section>
+
+      <!-- 2-Min Guided Health Snapshot -->
+      <div class="card p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">2-Min Health Snapshot</h3>
+            <p class="text-[11px] text-slate-400">Sit still for 2 minutes to log a calm check-in</p>
+          </div>
+          <span id="snapshot-timer" class="text-lg font-extrabold text-[#00a3ff]">02:00</span>
+        </div>
+        <div class="flex gap-2">
+          <button id="snapshot-start-btn" type="button" class="flex-1 rounded-xl bg-[#00a3ff] py-2 text-xs font-bold text-black hover:bg-[#0090e0] transition">Start 2-Min Check-In</button>
+          <button id="snapshot-reset-btn" type="button" class="rounded-xl border border-[#242a34] bg-[#1b1f26] px-4 py-2 text-xs font-bold text-slate-300">Reset</button>
         </div>
       </div>
     </section>
 
-    <!-- TAB 3: STRESS MONITOR (WHOOP Stress Gauge + Timeline) -->
+    <!-- TAB 4: STRESS MONITOR -->
     <section id="tab-stress" class="hidden space-y-5">
       <h2 class="text-center text-xs font-bold tracking-widest uppercase text-slate-300">Stress Monitor</h2>
-
       <div class="card p-6 flex flex-col items-center">
         <div class="relative flex h-44 w-72 items-end justify-center">
           <svg class="h-44 w-72" viewBox="0 0 220 130">
@@ -283,116 +393,124 @@
           </div>
         </div>
         <div class="flex w-64 justify-between text-[11px] font-semibold text-slate-400 mt-1">
-          <span>0.0 Rest</span>
-          <span>1.5 Med</span>
-          <span>3.0 High</span>
+          <span>0.0 Rest</span><span>1.5 Med</span><span>3.0 High</span>
         </div>
       </div>
-
       <div class="card p-5">
-        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-3">7-Day Stress Trend (0.0 – 3.0)</h3>
-        <div class="relative h-64">
-          <canvas id="stress-chart"></canvas>
-        </div>
-      </div>
-
-      <!-- Daily Journal -->
-      <div class="card p-5">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Daily Journal</h3>
-          <span class="text-[11px] text-slate-400">Saved on device</span>
-        </div>
-        <div id="journal-toggles" class="grid grid-cols-2 gap-2.5"></div>
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-3">Stress Trend (0.0 – 3.0)</h3>
+        <div class="relative h-64"><canvas id="stress-chart"></canvas></div>
       </div>
     </section>
 
-    <!-- TAB 4: HEALTHSPAN / GARMIN AGE (WHOOP Age + Pace of Aging) -->
+      <!-- Guided Breathwork -->
+      <div class="card p-5 space-y-4 text-center">
+        <div class="flex items-center justify-between text-left">
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Guided Breathwork</h3>
+            <p class="text-[11px] text-slate-400">Lower stress &amp; boost HRV</p>
+          </div>
+          <select id="breath-mode" class="rounded-xl border border-[#242a34] bg-[#1b1f26] px-2.5 py-1.5 text-xs font-semibold text-white">
+            <option value="box">Box (4-4-4-4)</option>
+            <option value="relax">Relax (4-7-8)</option>
+          </select>
+        </div>
+        <div class="flex flex-col items-center py-2">
+          <div id="breath-circle" class="flex h-28 w-28 items-center justify-center rounded-full border-2 border-[#16d66b] bg-[#16d66b]/10 transition-all duration-1000">
+            <span id="breath-phase" class="text-xs font-extrabold uppercase tracking-wider text-white">Ready</span>
+          </div>
+        </div>
+        <button id="breath-toggle-btn" type="button" class="w-full rounded-xl bg-[#16d66b] py-2.5 text-xs font-bold text-black hover:bg-[#14c060] transition">Start Breathwork</button>
+      </div>
+    </section>
+
+    <!-- TAB 5: HEALTHSPAN / AGE -->
     <section id="tab-age" class="hidden space-y-5">
       <h2 class="text-center text-xs font-bold tracking-widest uppercase text-slate-300">Healthspan</h2>
-
-      <div class="card p-7 flex flex-col items-center text-center relative overflow-hidden">
+      <div class="card p-7 flex flex-col items-center text-center">
         <div class="relative flex h-60 w-60 items-center justify-center rounded-full healthspan-aura border border-[#16d66b]/50">
           <div class="flex flex-col items-center">
-            <span id="bio-age-value" class="text-5xl font-extrabold tracking-tight text-white">--</span>
+            <span id="bio-age-value" class="text-5xl font-extrabold text-white">--</span>
             <span class="mt-1 text-[11px] font-bold tracking-widest uppercase text-slate-300">Biological Age</span>
             <span id="bio-age-delta" class="mt-2 text-sm font-bold text-[#16d66b]">-- years younger</span>
           </div>
         </div>
-        <p class="mt-4 text-xs text-slate-400 max-w-sm">
-          Estimated from your Garmin HRV, Resting HR, Sleep Consistency, and VO₂ Max vs age baseline.
-        </p>
       </div>
-
-      <!-- Pace of Aging Ruler -->
       <div class="card p-5 space-y-4">
         <div class="flex items-center justify-between">
           <span class="text-xs font-bold tracking-wider uppercase text-slate-200">Pace of Aging</span>
           <span id="pace-badge" class="rounded-md bg-[#16d66b]/15 px-2.5 py-1 text-[11px] font-bold text-[#16d66b]">Slower than avg</span>
         </div>
-        <div class="text-center">
-          <span id="pace-value" class="text-3xl font-extrabold text-white">0.7x</span>
+        <div class="text-center"><span id="pace-value" class="text-3xl font-extrabold text-white">0.7x</span></div>
+        <div class="h-2.5 w-full rounded-full bg-[#232832] overflow-hidden">
+          <div id="pace-bar" class="h-full rounded-full bg-gradient-to-r from-[#16d66b] via-[#f5c518] to-[#ff3b5c]" style="width:42%"></div>
         </div>
-        <div class="relative pt-2">
-          <div class="h-2.5 w-full rounded-full bg-[#232832] overflow-hidden">
-            <div id="pace-bar" class="h-full rounded-full bg-gradient-to-r from-[#16d66b] via-[#f5c518] to-[#ff3b5c]" style="width:42%"></div>
-          </div>
-          <div class="mt-2 flex justify-between text-[11px] font-semibold text-slate-400">
-            <span>-1.0x Slow</span>
-            <span>1.0x Normal</span>
-            <span>3.0x Fast</span>
-          </div>
-        </div>
+        <div class="flex justify-between text-[11px] font-semibold text-slate-400"><span>-1.0x Slow</span><span>1.0x Normal</span><span>3.0x Fast</span></div>
       </div>
-
-      <!-- Chrono Age Setting -->
       <div class="card p-4 flex items-center justify-between">
-        <div>
-          <p class="text-xs font-bold text-white">Your Chronological Age</p>
-          <p class="text-[11px] text-slate-400">Used to calculate years younger</p>
-        </div>
+        <div><p class="text-xs font-bold text-white">Your Chronological Age</p><p class="text-[11px] text-slate-400">Adjust to calibrate Healthspan</p></div>
         <input id="chrono-age-input" type="number" min="15" max="95" value="30" class="w-20 rounded-xl border border-[#242a34] bg-[#1b1f26] px-3 py-1.5 text-center text-sm font-bold text-white" />
       </div>
     </section>
   </main>
 
-  <!-- Floating iPhone-Style Bottom Navigation Bar -->
-  <nav class="fixed bottom-4 left-1/2 z-40 -translate-x-1/2 w-[92%] max-w-md rounded-full border border-[#2a313d] bg-[#13161b]/95 px-2 py-1.5 shadow-2xl backdrop-blur-lg">
-    <div class="grid grid-cols-4 gap-1">
-      <button type="button" data-tab="home" class="nav-pill active flex flex-col items-center justify-center rounded-full py-1.5 text-[11px] font-semibold text-slate-400 transition">
-        <i data-lucide="home" class="h-4 w-4 mb-0.5"></i>
-        Home
-      </button>
-      <button type="button" data-tab="health" class="nav-pill flex flex-col items-center justify-center rounded-full py-1.5 text-[11px] font-semibold text-slate-400 transition">
-        <i data-lucide="heart-pulse" class="h-4 w-4 mb-0.5"></i>
-        Health
-      </button>
-      <button type="button" data-tab="stress" class="nav-pill flex flex-col items-center justify-center rounded-full py-1.5 text-[11px] font-semibold text-slate-400 transition">
-        <i data-lucide="activity" class="h-4 w-4 mb-0.5"></i>
-        Stress
-      </button>
-      <button type="button" data-tab="age" class="nav-pill flex flex-col items-center justify-center rounded-full py-1.5 text-[11px] font-semibold text-slate-400 transition">
-        <i data-lucide="sparkles" class="h-4 w-4 mb-0.5"></i>
-        Age
-      </button>
+  <!-- Floating 5-Tab iPhone Bottom Navigation -->
+  <nav class="fixed bottom-4 left-1/2 z-40 -translate-x-1/2 w-[94%] max-w-md rounded-full border border-[#2a313d] bg-[#13161b]/95 px-1.5 py-1.5 shadow-2xl backdrop-blur-lg">
+    <div class="grid grid-cols-5 gap-0.5">
+      <button type="button" data-tab="home" class="nav-pill active flex flex-col items-center justify-center rounded-full py-1.5 text-[10px] font-semibold text-slate-400"><i data-lucide="home" class="h-4 w-4 mb-0.5"></i>Home</button>
+      <button type="button" data-tab="trends" class="nav-pill flex flex-col items-center justify-center rounded-full py-1.5 text-[10px] font-semibold text-slate-400"><i data-lucide="trending-up" class="h-4 w-4 mb-0.5"></i>Trends</button>
+      <button type="button" data-tab="health" class="nav-pill flex flex-col items-center justify-center rounded-full py-1.5 text-[10px] font-semibold text-slate-400"><i data-lucide="heart-pulse" class="h-4 w-4 mb-0.5"></i>Health</button>
+      <button type="button" data-tab="stress" class="nav-pill flex flex-col items-center justify-center rounded-full py-1.5 text-[10px] font-semibold text-slate-400"><i data-lucide="activity" class="h-4 w-4 mb-0.5"></i>Stress</button>
+      <button type="button" data-tab="age" class="nav-pill flex flex-col items-center justify-center rounded-full py-1.5 text-[10px] font-semibold text-slate-400"><i data-lucide="sparkles" class="h-4 w-4 mb-0.5"></i>Age</button>
     </div>
   </nav>
 
   <script>
     window.__GARMIN_SYNC_DATA__ = window.__GARMIN_SYNC_DATA__ || null;
 
-    const SAMPLE_DATA = {
-      source: "Sample Data",
-      device: "Garmin Forerunner 965",
-      days: [
-        { date: "2026-11-29", label: "Nov 29", hrv: 56, rhr: 53, resp: 14.8, spo2: 97, vo2Max: 52, bodyBatteryMax: 74, stressAvg: 31, sleepSec: 24300, sleepNeedSec: 28800, sleepDeepSec: 4200, sleepRemSec: 5100, sleepLightSec: 13800, sleepAwakeSec: 1200, caloriesActive: 520, steps: 9420, activities: [{ name: "Easy Run", type: "Running", durationMin: 38, avgHr: 138, maxHr: 152, calories: 390, strain: 9.8 }] },
-        { date: "2026-11-30", label: "Nov 30", hrv: 61, rhr: 51, resp: 14.5, spo2: 98, vo2Max: 52, bodyBatteryMax: 82, stressAvg: 26, sleepSec: 26400, sleepNeedSec: 28800, sleepDeepSec: 4900, sleepRemSec: 5900, sleepLightSec: 14700, sleepAwakeSec: 900, caloriesActive: 780, steps: 12840, activities: [{ name: "Tempo 10K", type: "Running", durationMin: 47, avgHr: 162, maxHr: 179, calories: 640, strain: 15.6 }] },
-        { date: "2026-12-01", label: "Dec 1", hrv: 53, rhr: 54, resp: 15.1, spo2: 96, vo2Max: 52, bodyBatteryMax: 65, stressAvg: 38, sleepSec: 22800, sleepNeedSec: 29400, sleepDeepSec: 3600, sleepRemSec: 4500, sleepLightSec: 13500, sleepAwakeSec: 1200, caloriesActive: 410, steps: 7850, activities: [{ name: "Strength", type: "Strength", durationMin: 50, avgHr: 119, maxHr: 146, calories: 310, strain: 8.4 }] },
-        { date: "2026-12-02", label: "Dec 2", hrv: 63, rhr: 50, resp: 14.3, spo2: 98, vo2Max: 53, bodyBatteryMax: 85, stressAvg: 24, sleepSec: 27900, sleepNeedSec: 28800, sleepDeepSec: 5400, sleepRemSec: 6300, sleepLightSec: 15300, sleepAwakeSec: 900, caloriesActive: 840, steps: 11200, activities: [{ name: "Cycling", type: "Cycling", durationMin: 65, avgHr: 155, maxHr: 174, calories: 710, strain: 16.2 }] },
-        { date: "2026-12-03", label: "Dec 3", hrv: 59, rhr: 52, resp: 14.6, spo2: 97, vo2Max: 53, bodyBatteryMax: 78, stressAvg: 29, sleepSec: 25800, sleepNeedSec: 28800, sleepDeepSec: 4800, sleepRemSec: 5600, sleepLightSec: 14500, sleepAwakeSec: 900, caloriesActive: 490, steps: 8900, activities: [{ name: "Mobility", type: "Strength", durationMin: 35, avgHr: 112, maxHr: 134, calories: 195, strain: 6.9 }] },
-        { date: "2026-12-04", label: "Yesterday", hrv: 66, rhr: 50, resp: 14.2, spo2: 98, vo2Max: 53, bodyBatteryMax: 88, stressAvg: 22, sleepSec: 28200, sleepNeedSec: 28800, sleepDeepSec: 5700, sleepRemSec: 6400, sleepLightSec: 15200, sleepAwakeSec: 900, caloriesActive: 690, steps: 13150, activities: [{ name: "Base Run", type: "Running", durationMin: 55, avgHr: 144, maxHr: 158, calories: 560, strain: 13.8 }] },
-        { date: "2026-12-05", label: "Today", hrv: 69, rhr: 49, resp: 14.1, spo2: 98, vo2Max: 53, bodyBatteryMax: 91, stressAvg: 20, sleepSec: 27720, sleepNeedSec: 28800, sleepDeepSec: 5600, sleepRemSec: 6500, sleepLightSec: 14820, sleepAwakeSec: 800, caloriesActive: 640, steps: 10480, activities: [{ name: "Intervals", type: "Running", durationMin: 42, avgHr: 157, maxHr: 181, calories: 510, strain: 13.4 }] }
-      ]
-    };
+    function buildSample30Days() {
+      const days = [];
+      const baseDate = new Date("2026-12-05T12:00:00");
+      for (let i = 29; i >= 0; i--) {
+        const d = new Date(baseDate);
+        d.setDate(baseDate.getDate() - i);
+        const ds = d.toISOString().slice(0, 10);
+        const label = i === 0 ? "Today" : i === 1 ? "Yesterday" : d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+        const wave = Math.sin(i * 0.6);
+        days.push({
+          date: ds,
+          label,
+          hrv: Math.round(61 + wave * 9),
+          rhr: Math.round(51 - wave * 3),
+          resp: Math.round((14.6 - wave * 0.4) * 10) / 10,
+          spo2: 97 + (i % 2),
+          vo2Max: i < 10 ? 54 : 53,
+          weightKg: Math.round((65.4 - (29 - i) * 0.02) * 10) / 10,
+          bodyFatPct: 14.3,
+          bodyBatteryMax: Math.round(80 + wave * 12),
+          stressAvg: Math.round(25 - wave * 8),
+          sleepSec: Math.round(26400 + wave * 2400),
+          sleepNeedSec: 28800,
+          sleepDeepSec: Math.round(5100 + wave * 700),
+          sleepRemSec: Math.round(5900 + wave * 600),
+          sleepLightSec: 14500,
+          sleepAwakeSec: 900,
+          sleepConsistency: Math.round(84 + wave * 8),
+          caloriesActive: Math.round(620 + Math.cos(i) * 210),
+          caloriesTotal: Math.round(1820 + Math.cos(i) * 240),
+          steps: Math.round(10200 + Math.cos(i) * 2800),
+          activities: i % 2 === 0 ? [{
+            name: i % 4 === 0 ? "Strength Session" : "Tempo Run",
+            type: i % 4 === 0 ? "Strength" : "Running",
+            durationMin: 45,
+            avgHr: i % 4 === 0 ? 122 : 156,
+            maxHr: i % 4 === 0 ? 148 : 179,
+            calories: 480,
+            strain: i % 4 === 0 ? 8.8 : 14.6
+          }] : []
+        });
+      }
+      return { source: "Sample Data", device: "Garmin Forerunner 965", days };
+    }
 
     const JOURNAL_ITEMS = [
       { id: "caffeine", label: "Late Caffeine", icon: "coffee" },
@@ -405,8 +523,9 @@
 
     let appData = null;
     let selectedIdx = 0;
+    let trendRange = 7;
     let strainChart = null;
-    let hrvChart = null;
+    let trendChart = null;
     let stressChart = null;
 
     function loadInitialData() {
@@ -420,12 +539,13 @@
           if (parsed && Array.isArray(parsed.days) && parsed.days.length) return parsed;
         }
       } catch (_) {}
-      return JSON.parse(JSON.stringify(SAMPLE_DATA));
+      return buildSample30Days();
     }
 
     function computeBaselines(days) {
-      const n = days.length || 1;
-      const avg = (fn) => days.reduce((s, d) => s + (fn(d) || 0), 0) / n;
+      const slice = days.slice(-30);
+      const n = slice.length || 1;
+      const avg = (fn) => slice.reduce((s, d) => s + (fn(d) || 0), 0) / n;
       return { hrv: avg((d) => d.hrv), rhr: avg((d) => d.rhr), resp: avg((d) => d.resp) };
     }
 
@@ -436,13 +556,15 @@
       const rhrScore = Math.max(0, Math.min(100, 75 + rhrDiff * 6));
       const sleepPct = day.sleepNeedSec ? Math.min(100, Math.round((day.sleepSec / day.sleepNeedSec) * 100)) : 80;
       const bbScore = day.bodyBatteryMax || 75;
-      const recovery = Math.max(1, Math.min(99, Math.round(hrvScore * 0.40 + rhrScore * 0.25 + sleepPct * 0.20 + bbScore * 0.15)));
+      const calcRec = Math.max(1, Math.min(99, Math.round(hrvScore * 0.40 + rhrScore * 0.25 + sleepPct * 0.20 + bbScore * 0.15)));
+      const recovery = (day.recoveryOverride !== null && day.recoveryOverride !== undefined) ? day.recoveryOverride : calcRec;
       let strain = 4.2 + Math.min(10, (day.caloriesActive || 0) / 140);
       if (day.activities && day.activities.length) {
         const actSum = day.activities.reduce((s, a) => s + (a.strain || 0), 0);
         strain = Math.min(20.8, Math.max(strain, actSum * 0.85 + 2.2));
       }
-      return { recovery, strain: Math.round(strain * 10) / 10, sleepPct };
+      const finalStrain = (day.strainOverride !== null && day.strainOverride !== undefined) ? day.strainOverride : Math.round(strain * 10) / 10;
+      return { recovery, strain: finalStrain, sleepPct };
     }
 
     function formatDuration(sec) {
@@ -454,8 +576,7 @@
     function setRing(elId, pct, color) {
       const el = document.getElementById(elId);
       if (!el) return;
-      const c = 351.86;
-      el.style.strokeDashoffset = c * (1 - Math.max(0, Math.min(100, pct)) / 100);
+      el.style.strokeDashoffset = 351.86 * (1 - Math.max(0, Math.min(100, pct)) / 100);
       if (color) el.setAttribute("stroke", color);
     }
 
@@ -465,6 +586,10 @@
       t.classList.remove("hidden");
       clearTimeout(window.__toastTimer);
       window.__toastTimer = setTimeout(() => t.classList.add("hidden"), 3000);
+    }
+
+    function getBodyLog() {
+      try { return JSON.parse(localStorage.getItem("garmin_pulse_body_log") || "{}"); } catch (_) { return {}; }
     }
 
     function getJournalState(date) {
@@ -486,7 +611,173 @@
           renderJournal(date);
         });
       });
+      const loggedCount = Object.values(state).filter(Boolean).length;
+      document.getElementById("behavior-insight-summary").textContent = loggedCount
+        ? `${loggedCount} behavior(s) logged today. Keep logging daily to see Recovery correlations.`
+        : "Log habits like Magnesium, Late Meal, or Cold Plunge to track recovery impact.";
       if (window.lucide) window.lucide.createIcons();
+    }
+
+    function openDetail(type) {
+      const days = appData.days;
+      const day = days[selectedIdx];
+      const baseline = computeBaselines(days);
+      const { recovery, strain, sleepPct } = computeScores(day, baseline);
+      const titleEl = document.getElementById("detail-title");
+      const box = document.getElementById("detail-content");
+
+      if (type === "sleep") {
+        titleEl.textContent = "Sleep Performance";
+        const totalBed = (day.sleepSec || 0) + (day.sleepAwakeSec || 0);
+        const eff = totalBed ? Math.round((day.sleepSec / totalBed) * 100) : 92;
+        const debtMin = Math.max(0, Math.round(((day.sleepNeedSec || 28800) - (day.sleepSec || 0)) / 60));
+        box.innerHTML = `
+          <div class="card p-5 text-center">
+            <p class="text-4xl font-extrabold text-[#7c8bff]">${sleepPct}%</p>
+            <p class="text-xs text-slate-400 mt-1">Sleep Performance • ${formatDuration(day.sleepSec)}</p>
+          </div>
+          <div class="card divide-y divide-[#242a34]">
+            <div class="flex justify-between px-4 py-3 text-xs"><span class="text-slate-400 font-bold uppercase">Hours vs. Needed</span><span class="font-bold text-white">${formatDuration(day.sleepSec)} / ${formatDuration(day.sleepNeedSec)}</span></div>
+            <div class="flex justify-between px-4 py-3 text-xs"><span class="text-slate-400 font-bold uppercase">Sleep Consistency</span><span class="font-bold text-white">${day.sleepConsistency || 86}%</span></div>
+            <div class="flex justify-between px-4 py-3 text-xs"><span class="text-slate-400 font-bold uppercase">Sleep Efficiency</span><span class="font-bold text-white">${eff}%</span></div>
+            <div class="flex justify-between px-4 py-3 text-xs"><span class="text-slate-400 font-bold uppercase">Sleep Debt</span><span class="font-bold text-white">${debtMin} min</span></div>
+            <div class="flex justify-between px-4 py-3 text-xs"><span class="text-slate-400 font-bold uppercase">Restorative (Deep+REM)</span><span class="font-bold text-[#16d66b]">${formatDuration((day.sleepDeepSec || 0) + (day.sleepRemSec || 0))}</span></div>
+          </div>`;
+      } else if (type === "recovery") {
+        titleEl.textContent = "Recovery Breakdown";
+        box.innerHTML = `
+          <div class="card p-5 text-center">
+            <p class="text-4xl font-extrabold text-[#16d66b]">${recovery}%</p>
+            <p class="text-xs text-slate-400 mt-1">Today vs. 30-Day Baseline</p>
+          </div>
+          <div class="card divide-y divide-[#242a34]">
+            <div class="flex justify-between px-4 py-3 text-xs"><span class="text-slate-400 font-bold uppercase">Heart Rate Variability</span><span class="font-bold text-white">${day.hrv} ms (avg ${Math.round(baseline.hrv)})</span></div>
+            <div class="flex justify-between px-4 py-3 text-xs"><span class="text-slate-400 font-bold uppercase">Resting Heart Rate</span><span class="font-bold text-white">${day.rhr} bpm (avg ${Math.round(baseline.rhr)})</span></div>
+            <div class="flex justify-between px-4 py-3 text-xs"><span class="text-slate-400 font-bold uppercase">Respiratory Rate</span><span class="font-bold text-white">${(day.resp || 14.5).toFixed(1)} rpm</span></div>
+            <div class="flex justify-between px-4 py-3 text-xs"><span class="text-slate-400 font-bold uppercase">Sleep Performance</span><span class="font-bold text-[#7c8bff]">${sleepPct}%</span></div>
+          </div>`;
+      } else {
+        titleEl.textContent = "Strain Breakdown";
+        const acts = day.activities || [];
+        const strengthMin = acts.filter((a) => (a.type || "").toLowerCase().includes("strength")).reduce((s, a) => s + (a.durationMin || 0), 0);
+        const z13Min = acts.filter((a) => (a.avgHr || 0) < 150).reduce((s, a) => s + (a.durationMin || 0), 0);
+        const z45Min = acts.filter((a) => (a.avgHr || 0) >= 150).reduce((s, a) => s + (a.durationMin || 0), 0);
+        box.innerHTML = `
+          <div class="card p-5 text-center">
+            <p class="text-4xl font-extrabold text-[#00a3ff]">${strain.toFixed(1)}</p>
+            <p class="text-xs text-slate-400 mt-1">Day Strain (0.0 – 21.0)</p>
+          </div>
+          <div class="card divide-y divide-[#242a34]">
+            <div class="flex justify-between px-4 py-3 text-xs"><span class="text-slate-400 font-bold uppercase">Heart Rate Zones 1–3</span><span class="font-bold text-white">${z13Min} min</span></div>
+            <div class="flex justify-between px-4 py-3 text-xs"><span class="text-slate-400 font-bold uppercase">Heart Rate Zones 4–5</span><span class="font-bold text-white">${z45Min} min</span></div>
+            <div class="flex justify-between px-4 py-3 text-xs"><span class="text-slate-400 font-bold uppercase">Strength Activity Time</span><span class="font-bold text-white">${strengthMin} min</span></div>
+            <div class="flex justify-between px-4 py-3 text-xs"><span class="text-slate-400 font-bold uppercase">Steps</span><span class="font-bold text-white">${(day.steps || 0).toLocaleString()}</span></div>
+          </div>`;
+      }
+      ["home", "trends", "health", "stress", "age"].forEach((t) => document.getElementById(`tab-${t}`).classList.add("hidden"));
+      document.getElementById("tab-detail").classList.remove("hidden");
+    }
+
+    function renderTrendView() {
+      const metric = document.getElementById("trend-metric-select").value;
+      const days = appData.days;
+      const baseline = computeBaselines(days);
+      const bodyLog = getBodyLog();
+      const slice = days.slice(-trendRange);
+      const prevSlice = days.slice(-trendRange * 2, -trendRange);
+
+      const extract = (d) => {
+        const sc = computeScores(d, baseline);
+        const logged = bodyLog[d.date] || {};
+        if (metric === "recovery") return sc.recovery;
+        if (metric === "strain") return sc.strain;
+        if (metric === "sleep") return sc.sleepPct;
+        if (metric === "hrv") return d.hrv;
+        if (metric === "resp") return d.resp || 14.5;
+        if (metric === "vo2Max") return d.vo2Max || 53;
+        if (metric === "calories") return d.caloriesTotal || ((d.caloriesActive || 0) + 1450);
+        if (metric === "steps") return d.steps || 0;
+        if (metric === "weight") return logged.weightKg || d.weightKg || 65.4;
+        if (metric === "leanMass") {
+          const bf = logged.bodyFatPct ?? d.bodyFatPct ?? 14.3;
+          return Math.round((100 - bf) * 10) / 10;
+        }
+        return 0;
+      };
+
+      const vals = slice.map(extract);
+      const avg = vals.reduce((s, v) => s + v, 0) / (vals.length || 1);
+      const prevVals = prevSlice.length ? prevSlice.map(extract) : vals;
+      const prevAvg = prevVals.reduce((s, v) => s + v, 0) / (prevVals.length || 1);
+      const pctDelta = prevAvg ? Math.round(((avg - prevAvg) / prevAvg) * 100) : 0;
+
+      const unitMap = { recovery: "%", vo2Max: " mL/kg/min", calories: " Cals", resp: " rpm", hrv: " ms", sleep: "%", strain: "", steps: "", weight: " kg", leanMass: "%" };
+      const unit = unitMap[metric] || "";
+      document.getElementById("trend-avg-value").textContent = `${metric === "resp" || metric === "weight" || metric === "leanMass" || metric === "strain" ? avg.toFixed(1) : Math.round(avg).toLocaleString()}${unit}`;
+      document.getElementById("trend-delta-pill").textContent = `${pctDelta >= 0 ? "▲" : "▼"} ${Math.abs(pctDelta)}% vs prior`;
+      document.getElementById("trend-insight-text").textContent = `Your ${trendRange}-day average is ${avg.toFixed(1)}${unit} compared to ${prevAvg.toFixed(1)}${unit} in the prior period.`;
+
+      // Show Recovery Breakdown card only on Recovery
+      const recCard = document.getElementById("recovery-breakdown-card");
+      if (metric === "recovery") {
+        recCard.classList.remove("hidden");
+        const g = vals.filter((v) => v >= 67).length;
+        const y = vals.filter((v) => v >= 34 && v < 67).length;
+        const r = vals.filter((v) => v < 34).length;
+        const tot = vals.length || 1;
+        document.getElementById("recovery-breakdown-bar").innerHTML = `
+          <div style="width:${(g / tot) * 100}%;background:#16d66b"></div>
+          <div style="width:${(y / tot) * 100}%;background:#f5c518"></div>
+          <div style="width:${(r / tot) * 100}%;background:#ff3b5c"></div>`;
+        document.getElementById("recovery-breakdown-legend").innerHTML = `
+          <div class="flex justify-between"><span class="text-[#16d66b] font-bold">${g}x Green (67–99%)</span><span class="text-slate-400">${Math.round((g / tot) * 100)}%</span></div>
+          <div class="flex justify-between"><span class="text-[#f5c518] font-bold">${y}x Yellow (34–66%)</span><span class="text-slate-400">${Math.round((y / tot) * 100)}%</span></div>
+          <div class="flex justify-between"><span class="text-[#ff3b5c] font-bold">${r}x Red (1–33%)</span><span class="text-slate-400">${Math.round((r / tot) * 100)}%</span></div>`;
+      } else {
+        recCard.classList.add("hidden");
+      }
+
+      // Show manual Weight / Lean Mass entry card
+      document.getElementById("manual-body-card").classList.toggle("hidden", metric !== "weight" && metric !== "leanMass");
+
+      if (typeof Chart !== "undefined") {
+        if (trendChart) trendChart.destroy();
+        const isBar = metric === "recovery" || metric === "calories" || metric === "steps";
+        trendChart = new Chart(document.getElementById("trend-main-chart"), {
+          type: isBar ? "bar" : "line",
+          data: {
+            labels: slice.map((d) => d.label || d.date.slice(5)),
+            datasets: [
+              {
+                label: metric.toUpperCase(),
+                data: vals,
+                backgroundColor: isBar ? vals.map((v) => metric === "recovery" ? (v >= 67 ? "#16d66b" : v >= 34 ? "#f5c518" : "#ff3b5c") : "#00a3ff") : "rgba(0,163,255,0.15)",
+                borderColor: "#00a3ff",
+                borderRadius: 5,
+                fill: !isBar,
+                tension: 0.35
+              },
+              {
+                label: "AVG",
+                data: vals.map(() => avg),
+                type: "line",
+                borderColor: "#94a3b8",
+                borderDash: [5, 5],
+                pointRadius: 0
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { grid: { display: false }, ticks: { color: "#94a3b8", maxTicksLimit: 7 } },
+              y: { grid: { color: "rgba(255,255,255,0.06)" }, ticks: { color: "#94a3b8" } }
+            }
+          }
+        });
+      }
     }
 
     function renderDay() {
@@ -494,11 +785,12 @@
       const day = days[selectedIdx];
       const baseline = computeBaselines(days);
       const { recovery, strain, sleepPct } = computeScores(day, baseline);
+      const bodyLog = getBodyLog()[day.date] || {};
       const recColor = recovery >= 67 ? "#16d66b" : recovery >= 34 ? "#f5c518" : "#ff3b5c";
       const recLabel = recovery >= 67 ? "Optimal" : recovery >= 34 ? "Moderate" : "Low";
 
       document.getElementById("sync-badge").textContent = appData.source || "Sample Data";
-      document.getElementById("device-label").textContent = appData.device || "Garmin Connect";
+      document.getElementById("device-label").textContent = (appData.device || "Garmin Forerunner 570") + (appData.lastSyncedAt ? " • Synced " + appData.lastSyncedAt.slice(11, 16) + " UTC" : "");
       document.getElementById("current-date-label").textContent = day.label || day.date;
       document.getElementById("prev-day-btn").disabled = selectedIdx <= 0;
       document.getElementById("next-day-btn").disabled = selectedIdx >= days.length - 1;
@@ -520,24 +812,24 @@
 
       document.getElementById("coach-banner").style.borderLeftColor = recColor;
       document.getElementById("coach-title").textContent = `${recLabel} Recovery (${recovery}%)`;
-      document.getElementById("coach-body").textContent = `HRV is ${day.hrv} ms (7d avg ${Math.round(baseline.hrv)} ms) and resting HR is ${day.rhr} bpm. Aim for ${targetRange} strain today.`;
+      document.getElementById("coach-body").textContent = `HRV is ${day.hrv} ms (30d avg ${Math.round(baseline.hrv)} ms) and resting HR is ${day.rhr} bpm. Aim for ${targetRange} strain today.`;
 
       document.getElementById("row-steps").textContent = (day.steps || 0).toLocaleString();
-      document.getElementById("row-vo2").textContent = day.vo2Max ? `${day.vo2Max} mL/kg/min` : "52 mL/kg/min";
-      document.getElementById("row-calories").textContent = `${day.caloriesActive || 0} kcal`;
-      document.getElementById("row-bb").textContent = `${day.bodyBatteryMax || 80} / 100`;
+      document.getElementById("row-vo2").textContent = `${day.vo2Max || 53} mL/kg/min`;
+      document.getElementById("row-calories").textContent = `${day.caloriesTotal || ((day.caloriesActive || 0) + 1450)} kcal`;
+      document.getElementById("row-weight").textContent = `${(bodyLog.weightKg || day.weightKg || 65.4).toFixed(1)} kg`;
 
-      // Health Monitor
-      document.getElementById("metric-resp").textContent = (day.resp || 14.4).toFixed(1);
+      document.getElementById("metric-resp").textContent = (day.resp || 14.5).toFixed(1);
       document.getElementById("metric-spo2").textContent = day.spo2 || 98;
       document.getElementById("metric-rhr").textContent = day.rhr;
       const rhrDiff = Math.round((day.rhr - baseline.rhr) * 10) / 10;
-      document.getElementById("metric-rhr-delta").textContent = `${rhrDiff > 0 ? "+" : ""}${rhrDiff} vs 7d avg`;
+      document.getElementById("metric-rhr-delta").textContent = `${rhrDiff > 0 ? "+" : ""}${rhrDiff} vs 30d avg`;
       document.getElementById("metric-hrv").textContent = day.hrv;
       const hrvDiff = Math.round(day.hrv - baseline.hrv);
-      document.getElementById("metric-hrv-delta").textContent = `${hrvDiff >= 0 ? "+" : ""}${hrvDiff} ms vs 7d avg`;
+      document.getElementById("metric-hrv-delta").textContent = `${hrvDiff >= 0 ? "+" : ""}${hrvDiff} ms vs 30d avg`;
+      document.getElementById("metric-temp").textContent = day.skinTempC ? Number(day.skinTempC).toFixed(1) : "34.5";
+      document.getElementById("metric-readiness").textContent = day.trainingReadiness || day.bodyBatteryMax || recovery;
 
-      // Sleep stages
       document.getElementById("sleep-total-display").textContent = formatDuration(day.sleepSec);
       const stages = [
         { label: "Deep", sec: day.sleepDeepSec || 0, color: "#16d66b" },
@@ -553,14 +845,18 @@
           <p class="mt-1 text-xs font-bold text-white">${formatDuration(st.sec)}</p>
         </div>`).join("");
 
-      // Activities
       const acts = day.activities || [];
       document.getElementById("activity-count-badge").textContent = `${acts.length} session${acts.length === 1 ? "" : "s"}`;
+      const zColors = ["#64748b", "#00a3ff", "#16d66b", "#f5c518", "#ff3b5c"];
       document.getElementById("overview-activities-list").innerHTML = acts.length
-        ? acts.map((a) => `<div class="flex items-center justify-between rounded-xl border border-[#242a34] bg-[#1b1f26] px-3.5 py-2.5"><div><p class="text-xs font-bold text-white">${a.name}</p><p class="text-[11px] text-slate-400">${a.type} • ${a.durationMin}m • Avg ${a.avgHr} bpm</p></div><span class="rounded-lg bg-[#00a3ff]/15 px-2.5 py-1 text-xs font-bold text-[#00a3ff]">${a.strain.toFixed(1)}</span></div>`).join("")
+        ? acts.map((a) => {
+            const zones = Array.isArray(a.hrZones) && a.hrZones.length === 5 ? a.hrZones : [20, 30, 30, 15, 5];
+            const zSum = zones.reduce((x, y) => x + y, 0) || 1;
+            const zBar = `<div class="mt-2 flex h-1.5 w-full overflow-hidden rounded-full bg-[#242a34]">${zones.map((z, idx) => `<div style="width:${(z / zSum) * 100}%;background:${zColors[idx]}"></div>`).join("")}</div>`;
+            return `<div class="rounded-xl border border-[#242a34] bg-[#1b1f26] px-3.5 py-2.5"><div class="flex items-center justify-between"><div><p class="text-xs font-bold text-white">${a.name}</p><p class="text-[11px] text-slate-400">${a.type} • ${a.durationMin}m • Avg ${a.avgHr} bpm</p></div><span class="rounded-lg bg-[#00a3ff]/15 px-2.5 py-1 text-xs font-bold text-[#00a3ff]">${Number(a.strain || 0).toFixed(1)}</span></div>${zBar}</div>`;
+          }).join("")
         : `<p class="text-xs text-slate-400 py-3 text-center">No workouts recorded on this day.</p>`;
 
-      // Stress Monitor (map Garmin 0-100 stress to WHOOP 0.0-3.0 scale)
       const whoopStress = Math.min(3.0, Math.max(0.1, Math.round(((day.stressAvg || 25) / 33.3) * 10) / 10));
       const stressColor = whoopStress < 1.0 ? "#16d66b" : whoopStress < 2.0 ? "#f5c518" : "#ff3b5c";
       const arc = document.getElementById("stress-arc");
@@ -569,7 +865,6 @@
       document.getElementById("stress-whoop-score").textContent = whoopStress.toFixed(1);
       document.getElementById("stress-whoop-label").textContent = whoopStress < 1.0 ? "Low Stress (Restorative)" : whoopStress < 2.0 ? "Medium Stress" : "High Stress";
 
-      // Healthspan / Biological Age
       const chronoAge = Number(document.getElementById("chrono-age-input").value) || 30;
       const rhrBonus = Math.max(-5, Math.min(6, (60 - baseline.rhr) * 0.35));
       const hrvBonus = Math.max(-4, Math.min(5, (baseline.hrv - 45) * 0.12));
@@ -582,14 +877,85 @@
       document.getElementById("pace-bar").style.width = `${Math.max(5, Math.min(100, ((pace + 1.0) / 4.0) * 100))}%`;
       document.getElementById("pace-badge").textContent = pace <= 1.0 ? "Slower than avg" : "Faster than avg";
 
+      // Daily Suggested Workout & Training Status
+      const swTitle = document.getElementById("suggested-workout-title");
+      const swDesc = document.getElementById("suggested-workout-desc");
+      const tsPill = document.getElementById("training-status-pill");
+      if (recovery >= 67) {
+        tsPill.textContent = "Peaking";
+        tsPill.className = "rounded-full bg-[#16d66b]/15 px-2 py-0.5 text-[10px] font-bold text-[#16d66b]";
+        swTitle.textContent = "Threshold Intervals • 45 min";
+        swDesc.textContent = "High readiness—push Zone 4–5 intervals to build VO₂ Max.";
+      } else if (recovery >= 34) {
+        tsPill.textContent = "Maintaining";
+        tsPill.className = "rounded-full bg-[#f5c518]/15 px-2 py-0.5 text-[10px] font-bold text-[#f5c518]";
+        swTitle.textContent = "Zone 2 Aerobic Base • 40 min";
+        swDesc.textContent = "Keep HR steady at 130–145 bpm to build endurance without excess fatigue.";
+      } else {
+        tsPill.textContent = "Recovery";
+        tsPill.className = "rounded-full bg-[#ff3b5c]/15 px-2 py-0.5 text-[10px] font-bold text-[#ff3b5c]";
+        swTitle.textContent = "Active Recovery Walk / Mobility • 25 min";
+        swDesc.textContent = "Prioritize parasympathetic recovery and early sleep tonight.";
+      }
+
+      // Sleep Coach
+      const dynamicNeedSec = Math.min(34200, Math.max(27000, Math.round((7.5 + strain * 0.08) * 3600)));
+      document.getElementById("sleep-need-pill").textContent = `Need: ${formatDuration(dynamicNeedSec)}`;
+      const bedHour = 23 - Math.floor(dynamicNeedSec / 3600) + 7;
+      const bedH24 = ((bedHour % 24) + 24) % 24;
+      document.getElementById("sleep-coach-bedtime").textContent = `In Bed by ${bedH24 > 12 ? bedH24 - 12 : bedH24}:15 PM`;
+
+      // Race Time Predictors from VO2 Max (Jack Daniels VDOT approximation)
+      const vo2 = day.vo2Max || 53;
+      document.getElementById("race-vo2-badge").textContent = `VO₂ Max ${vo2}`;
+      const factor = 54 / Math.max(30, vo2);
+      const fmtRace = (min) => {
+        const tot = Math.round(min * factor);
+        const h = Math.floor(tot / 60);
+        const m = tot % 60;
+        return h ? `${h}h ${String(m).padStart(2, "0")}m` : `${m}m`;
+      };
+      document.getElementById("race-predictors-grid").innerHTML = [
+        { label: "5K", val: fmtRace(19.2) },
+        { label: "10K", val: fmtRace(40.1) },
+        { label: "Half", val: fmtRace(89) },
+        { label: "Marathon", val: fmtRace(186) }
+      ].map((r) => `<div class="rounded-xl border border-[#242a34] bg-[#1b1f26] p-2.5"><p class="text-[10px] font-bold text-slate-400">${r.label}</p><p class="mt-0.5 text-xs font-extrabold text-white">${r.val}</p></div>`).join("");
+
+      // Baseline Drift Alerts
+      const alerts = [];
+      if (baseline.hrv && day.hrv < baseline.hrv * 0.85) alerts.push("HRV below baseline");
+      if (baseline.rhr && day.rhr > baseline.rhr + 3) alerts.push("RHR elevated");
+      if ((day.spo2 || 98) < 94) alerts.push("Low SpO₂");
+      if (baseline.resp && Math.abs((day.resp || 14.5) - baseline.resp) > 1.5) alerts.push("Respiratory shift");
+      const alertBanner = document.getElementById("baseline-alert-banner");
+      const alertText = document.getElementById("baseline-alert-text");
+      if (alerts.length) {
+        alertBanner.style.borderLeftColor = "#f5c518";
+        alertText.textContent = `Baseline drift detected: ${alerts.join(", ")}.`;
+      } else {
+        alertBanner.style.borderLeftColor = "#16d66b";
+        alertText.textContent = "All 5 health metrics are within your personal 30-day baseline.";
+      }
+
       renderJournal(day.date);
+      const biList = document.getElementById("behavior-insights-list");
+      const bi = appData.behaviorInsights || [];
+      biList.innerHTML = bi.length
+        ? bi.slice(0, 6).map((item) => {
+            const pos = item.impactPct >= 0;
+            return `<div class="flex items-center justify-between rounded-xl border border-[#242a34] bg-[#1b1f26] px-3 py-2 text-xs"><span class="text-slate-200">${item.question}</span><span class="font-bold ${pos ? "text-[#16d66b]" : "text-[#ff3b5c]"}">${pos ? "+" : ""}${item.impactPct}% Rec</span></div>`;
+          }).join("")
+        : "";
       renderCharts(days, baseline);
+      renderTrendView();
     }
 
     function renderCharts(days, baseline) {
       if (typeof Chart === "undefined") return;
-      const labels = days.map((d) => d.label || d.date);
-      const computed = days.map((d) => computeScores(d, baseline));
+      const recent7 = days.slice(-7);
+      const labels = recent7.map((d) => d.label || d.date.slice(5));
+      const computed = recent7.map((d) => computeScores(d, baseline));
       const gridColor = "rgba(255,255,255,0.06)";
       const tickColor = "#94a3b8";
 
@@ -615,24 +981,18 @@
         }
       });
 
-      if (hrvChart) hrvChart.destroy();
-      hrvChart = new Chart(document.getElementById("hrv-chart"), {
-        type: "line",
-        data: { labels, datasets: [{ label: "HRV (ms)", data: days.map((d) => d.hrv), borderColor: "#16d66b", backgroundColor: "rgba(22,214,107,0.12)", fill: true, tension: 0.35 }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: tickColor } } }, scales: { x: { grid: { display: false }, ticks: { color: tickColor } }, y: { grid: { color: gridColor }, ticks: { color: tickColor } } } }
-      });
-
       if (stressChart) stressChart.destroy();
       stressChart = new Chart(document.getElementById("stress-chart"), {
         type: "line",
-        data: { labels, datasets: [{ label: "Stress (0–3)", data: days.map((d) => Math.min(3, Math.round(((d.stressAvg || 25) / 33.3) * 10) / 10)), borderColor: "#f5c518", backgroundColor: "rgba(245,197,24,0.12)", fill: true, tension: 0.35 }] },
+        data: { labels, datasets: [{ label: "Stress (0–3)", data: recent7.map((d) => Math.min(3, Math.round(((d.stressAvg || 25) / 33.3) * 10) / 10)), borderColor: "#f5c518", backgroundColor: "rgba(245,197,24,0.12)", fill: true, tension: 0.35 }] },
         options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: tickColor } } }, scales: { x: { grid: { display: false }, ticks: { color: tickColor } }, y: { beginAtZero: true, max: 3, grid: { color: gridColor }, ticks: { color: tickColor } } } }
       });
     }
 
     function switchTab(tabName) {
       document.querySelectorAll(".nav-pill").forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
-      ["home", "health", "stress", "age"].forEach((t) => document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tabName));
+      ["home", "trends", "health", "stress", "age", "detail"].forEach((t) => document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tabName));
+      if (tabName === "trends") renderTrendView();
     }
 
     document.addEventListener("DOMContentLoaded", async () => {
@@ -659,6 +1019,44 @@
       });
 
       document.querySelectorAll(".nav-pill").forEach((btn) => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+      document.querySelectorAll("[data-open-detail]").forEach((btn) => btn.addEventListener("click", () => openDetail(btn.dataset.openDetail)));
+      document.getElementById("detail-back-btn").addEventListener("click", () => switchTab("home"));
+
+      document.querySelectorAll("[data-trend-metric]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.getElementById("trend-metric-select").value = btn.dataset.trendMetric;
+          switchTab("trends");
+        });
+      });
+
+      document.getElementById("trend-metric-select").addEventListener("change", renderTrendView);
+      document.querySelectorAll(".range-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          trendRange = Number(btn.dataset.range) || 7;
+          document.querySelectorAll(".range-btn").forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle("bg-[#232832]", active);
+            b.classList.toggle("text-white", active);
+            b.classList.toggle("text-slate-400", !active);
+          });
+          renderTrendView();
+        });
+      });
+
+      document.getElementById("save-body-btn").addEventListener("click", () => {
+        const w = parseFloat(document.getElementById("input-weight-kg").value);
+        const bf = parseFloat(document.getElementById("input-bodyfat-pct").value);
+        const day = appData.days[selectedIdx];
+        const log = getBodyLog();
+        log[day.date] = {
+          weightKg: isNaN(w) ? (day.weightKg || 65.4) : w,
+          bodyFatPct: isNaN(bf) ? (day.bodyFatPct || 14.3) : bf
+        };
+        try { localStorage.setItem("garmin_pulse_body_log", JSON.stringify(log)); } catch (_) {}
+        renderDay();
+        showToast("Saved measurement for " + (day.label || day.date));
+      });
+
       document.getElementById("prev-day-btn").addEventListener("click", () => { if (selectedIdx > 0) { selectedIdx--; renderDay(); } });
       document.getElementById("next-day-btn").addEventListener("click", () => { if (selectedIdx < appData.days.length - 1) { selectedIdx++; renderDay(); } });
 
@@ -676,9 +1074,88 @@
               renderDay();
               showToast(`Loaded ${appData.days.length} days`);
             }
-          } catch (err) { showToast("Invalid JSON file"); }
+          } catch (_) { showToast("Invalid JSON file"); }
         };
         reader.readAsText(file);
+      });
+
+      // 2-Min Health Snapshot Timer
+      let snapTimer = null;
+      let snapSec = 120;
+      const snapEl = document.getElementById("snapshot-timer");
+      const updateSnap = () => {
+        snapEl.textContent = `${String(Math.floor(snapSec / 60)).padStart(2, "0")}:${String(snapSec % 60).padStart(2, "0")}`;
+      };
+      document.getElementById("snapshot-start-btn").addEventListener("click", () => {
+        if (snapTimer) { clearInterval(snapTimer); snapTimer = null; document.getElementById("snapshot-start-btn").textContent = "Resume Check-In"; return; }
+        document.getElementById("snapshot-start-btn").textContent = "Pause";
+        snapTimer = setInterval(() => {
+          snapSec--;
+          updateSnap();
+          if (snapSec <= 0) {
+            clearInterval(snapTimer); snapTimer = null; snapSec = 120; updateSnap();
+            document.getElementById("snapshot-start-btn").textContent = "Start 2-Min Check-In";
+            showToast("Health Snapshot complete!");
+          }
+        }, 1000);
+      });
+      document.getElementById("snapshot-reset-btn").addEventListener("click", () => {
+        clearInterval(snapTimer); snapTimer = null; snapSec = 120; updateSnap();
+        document.getElementById("snapshot-start-btn").textContent = "Start 2-Min Check-In";
+      });
+
+      // Guided Breathwork Timer
+      let breathTimer = null;
+      let breathStep = 0;
+      const breathBtn = document.getElementById("breath-toggle-btn");
+      const breathPhase = document.getElementById("breath-phase");
+      const breathCircle = document.getElementById("breath-circle");
+      breathBtn.addEventListener("click", () => {
+        if (breathTimer) {
+          clearTimeout(breathTimer); breathTimer = null;
+          breathPhase.textContent = "Ready";
+          breathCircle.style.transform = "scale(1)";
+          breathBtn.textContent = "Start Breathwork";
+          return;
+        }
+        breathBtn.textContent = "Stop Breathwork";
+        const runStep = () => {
+          const mode = document.getElementById("breath-mode").value;
+          const seq = mode === "box"
+            ? [{ label: "Inhale", sec: 4, scale: 1.22 }, { label: "Hold", sec: 4, scale: 1.22 }, { label: "Exhale", sec: 4, scale: 0.9 }, { label: "Hold", sec: 4, scale: 0.9 }]
+            : [{ label: "Inhale", sec: 4, scale: 1.25 }, { label: "Hold", sec: 7, scale: 1.25 }, { label: "Exhale", sec: 8, scale: 0.88 }];
+          const cur = seq[breathStep % seq.length];
+          breathPhase.textContent = `${cur.label} (${cur.sec}s)`;
+          breathCircle.style.transform = `scale(${cur.scale})`;
+          breathStep++;
+          breathTimer = setTimeout(runStep, cur.sec * 1000);
+        };
+        breathStep = 0;
+        runStep();
+      });
+
+      if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+
+      document.getElementById("manual-sync-btn").addEventListener("click", async () => {
+        try {
+          const r = await fetch("./api/sync", { method: "POST" });
+          const j = await r.json();
+          if (j && j.ok) {
+            const dResp = await fetch("./api/data");
+            if (dResp.ok) {
+              appData = await dResp.json();
+              selectedIdx = appData.days.length - 1;
+              renderDay();
+              showToast(`Synced ${j.days_updated} days from Garmin Personal API`);
+              return;
+            }
+          }
+          showToast(j.error || "Sync unavailable here");
+        } catch (_) {
+          showToast("On GitHub Pages, sync runs automatically every hour (or via Actions).");
+        }
       });
 
       renderDay();

@@ -1,5 +1,5 @@
 {
-  "source": "Garmin Sync (06:42)",
+  "source": "Garmin Sync (16:05)",
   "device": "Garmin Connect",
   "days": [
     {
@@ -226,16 +226,35 @@
       "spo2": 97,
       "vo2Max": 52,
       "bodyBatteryMax": 89,
-      "stressAvg": 21,
+      "stressAvg": 28,
       "sleepSec": 23460,
       "sleepNeedSec": 28800,
       "sleepDeepSec": 4320,
       "sleepRemSec": 2220,
       "sleepLightSec": 16920,
       "sleepAwakeSec": 1140,
-      "caloriesActive": 60,
-      "steps": 4946,
-      "activities": []
+      "caloriesActive": 443,
+      "steps": 11846,
+      "activities": [
+        {
+          "name": "Treadmill",
+          "type": "Treadmill Running",
+          "durationMin": 17,
+          "avgHr": 139,
+          "maxHr": 169,
+          "calories": 155,
+          "strain": 2.0
+        },
+        {
+          "name": "Lifting",
+          "type": "Strength Training",
+          "durationMin": 62,
+          "avgHr": 104,
+          "maxHr": 166,
+          "calories": 267,
+          "strain": 4.4
+        }
+      ]
     }
   ]
 }

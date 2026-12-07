@@ -213,8 +213,34 @@ def sync_personal_api_to_db(client: GarminPersonalClient, db_path: Path, days_ba
     end_date = today.isoformat()
     now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
 
-    summaries = client.get_daily_summaries(start_date, end_date) or []
+    # Fetch range endpoints (path parameters are unambiguous across Garmin Personal API)
+    summaries_list = (
+        client.get_json("/usersummary-service/v2/dailysummaries", {"startDate": start_date, "endDate": end_date})
+        or client.get_daily_summaries(start_date, end_date)
+        or []
+    )
+    summary_map = {}
+    if isinstance(summaries_list, list):
+        for row in summaries_list:
+            dk = row.get("calendarDate")
+            if dk:
+                summary_map[dk] = row
+
+    steps_map = {}
+    steps_list = client.get_json(f"/usersummary-service/stats/steps/daily/{start_date}/{end_date}") or []
+    if isinstance(steps_list, list):
+        for row in steps_list:
+            dk = row.get("calendarDate")
+            if dk:
+                steps_map[dk] = row.get("totalSteps")
+
     hrv_data = client.get_hrv_daily(start_date, end_date) or {}
+    hrv_map = {}
+    for row in (hrv_data.get("hrvSummaries") if isinstance(hrv_data, dict) else (hrv_data if isinstance(hrv_data, list) else [])):
+        dk = row.get("calendarDate")
+        if dk:
+            hrv_map[dk] = row.get("lastNightAvg") or row.get("weeklyAvg")
+
     activities = client.get_activities(start_date, end_date) or []
     maxmet = client.get_maxmet(start_date, end_date) or []
     weights = client.get_weight_range(start_date, end_date) or {}
@@ -232,12 +258,6 @@ def sync_personal_api_to_db(client: GarminPersonalClient, db_path: Path, days_ba
                     stress_map[dk] = row.get("overallStressLevel")
         cursor = chunk_end + datetime.timedelta(days=1)
 
-    hrv_map = {}
-    for row in (hrv_data.get("hrvSummaries") if isinstance(hrv_data, dict) else []):
-        dk = row.get("calendarDate")
-        if dk:
-            hrv_map[dk] = row.get("lastNightAvg") or row.get("weeklyAvg")
-
     vo2_map = {}
     if isinstance(maxmet, list):
         for row in maxmet:
@@ -254,11 +274,17 @@ def sync_personal_api_to_db(client: GarminPersonalClient, db_path: Path, days_ba
             weight_map[dk] = round(grams / 1000.0, 2)
 
     days_updated = 0
-    for s in (summaries if isinstance(summaries, list) else []):
-        dk = s.get("calendarDate")
-        if not dk:
-            continue
-        sleep = client.get_sleep_summary(dk) or {}
+    for offset in range(days_back - 1, -1, -1):
+        dk = (today - datetime.timedelta(days=offset)).isoformat()
+        s = summary_map.get(dk)
+        if not s:
+            s = client.get_json("/usersummary-service/usersummary/daily", {"calendarDate": dk}) or {}
+
+        sleep = (
+            client.get_sleep_summary(dk)
+            or client.get_json("/sleep-service/sleep/dailySleep", {"calendarDate": dk})
+            or {}
+        )
         dto = sleep.get("dailySleepDTO") or {}
         deep = int(dto.get("deepSleepSeconds") or 0)
         rem = int(dto.get("remSleepSeconds") or 0)
@@ -266,36 +292,48 @@ def sync_personal_api_to_db(client: GarminPersonalClient, db_path: Path, days_ba
         awake = int(dto.get("awakeSleepSeconds") or 0)
         total_sleep = int(dto.get("sleepTimeSeconds") or (deep + rem + light))
 
-        conn.execute("""
-            INSERT OR REPLACE INTO daily_metrics (
-                date, source, hrv, rhr, resp, spo2, vo2_max, weight_kg,
-                body_battery_max, stress_avg, sleep_sec, sleep_need_sec,
-                sleep_deep_sec, sleep_rem_sec, sleep_light_sec, sleep_awake_sec,
-                sleep_consistency, calories_total, calories_active, steps,
-                moderate_min, vigorous_min, raw_json
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (
-            dk, "Garmin Personal API",
-            hrv_map.get(dk),
-            s.get("restingHeartRate"),
-            dto.get("averageRespirationValue"),
-            dto.get("averageSpO2Value"),
-            vo2_map.get(dk),
-            weight_map.get(dk),
-            s.get("bodyBatteryHighestValue"),
-            stress_map.get(dk) or s.get("averageStressLevel"),
-            total_sleep,
-            28800,
-            deep, rem, light, awake,
-            None,
-            s.get("totalKilocalories"),
-            s.get("activeKilocalories"),
-            s.get("totalSteps"),
-            s.get("moderateIntensityMinutes"),
-            s.get("vigorousIntensityMinutes"),
-            json.dumps(s),
-        ))
-        days_updated += 1
+        hrv_val = hrv_map.get(dk)
+        if hrv_val is None:
+            hrv_day = client.get_json(f"/hrv-service/hrv/{dk}") or {}
+            hrv_val = (hrv_day.get("hrvSummary") or {}).get("lastNightAvg")
+
+        steps_val = steps_map.get(dk) if steps_map.get(dk) is not None else s.get("totalSteps")
+        rhr_val = s.get("restingHeartRate")
+        bb_val = s.get("bodyBatteryHighestValue")
+        stress_val = stress_map.get(dk) or s.get("averageStressLevel")
+
+        # Only insert a day if Garmin actually returned at least one real metric for that date
+        if any(v is not None and v != 0 for v in (hrv_val, rhr_val, steps_val, total_sleep, bb_val, stress_val)):
+            conn.execute("""
+                INSERT OR REPLACE INTO daily_metrics (
+                    date, source, hrv, rhr, resp, spo2, vo2_max, weight_kg,
+                    body_battery_max, stress_avg, sleep_sec, sleep_need_sec,
+                    sleep_deep_sec, sleep_rem_sec, sleep_light_sec, sleep_awake_sec,
+                    sleep_consistency, calories_total, calories_active, steps,
+                    moderate_min, vigorous_min, raw_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (
+                dk, "Garmin Personal API",
+                hrv_val,
+                rhr_val,
+                dto.get("averageRespirationValue"),
+                dto.get("averageSpO2Value"),
+                vo2_map.get(dk),
+                weight_map.get(dk),
+                bb_val,
+                stress_val,
+                total_sleep,
+                28800,
+                deep, rem, light, awake,
+                None,
+                s.get("totalKilocalories"),
+                s.get("activeKilocalories"),
+                steps_val,
+                s.get("moderateIntensityMinutes"),
+                s.get("vigorousIntensityMinutes"),
+                json.dumps(s),
+            ))
+            days_updated += 1
 
     for a in (activities if isinstance(activities, list) else []):
         aid = str(a.get("activityId") or a.get("summaryId") or "")

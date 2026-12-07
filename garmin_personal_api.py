@@ -206,6 +206,32 @@ def init_db(db_path: Path) -> sqlite3.Connection:
     return conn
 
 
+def _extract_sleep_dto(sleep_resp, dk: str) -> dict:
+    """Normalize Garmin Personal API sleep payloads (dict, nested dailySleepDTO, or list)."""
+    if not sleep_resp:
+        return {}
+    if isinstance(sleep_resp, list):
+        for item in sleep_resp:
+            if isinstance(item, dict) and (item.get("calendarDate") == dk or not item.get("calendarDate")):
+                return item.get("dailySleepDTO") or item
+        return sleep_resp[0] if sleep_resp and isinstance(sleep_resp[0], dict) else {}
+    if isinstance(sleep_resp, dict):
+        if "dailySleepDTO" in sleep_resp and isinstance(sleep_resp["dailySleepDTO"], dict):
+            return sleep_resp["dailySleepDTO"]
+        if "sleepData" in sleep_resp and isinstance(sleep_resp["sleepData"], list) and sleep_resp["sleepData"]:
+            return sleep_resp["sleepData"][0]
+        return sleep_resp
+    return {}
+
+
+def _first_num(d: dict, *keys, default=None):
+    for k in keys:
+        v = d.get(k)
+        if v is not None and v != "":
+            return v
+    return default
+
+
 def sync_personal_api_to_db(client: GarminPersonalClient, db_path: Path, days_back: int = 14) -> dict:
     conn = init_db(db_path)
     today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=13))).date()
@@ -213,7 +239,6 @@ def sync_personal_api_to_db(client: GarminPersonalClient, db_path: Path, days_ba
     end_date = today.isoformat()
     now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
 
-    # Fetch range endpoints (path parameters are unambiguous across Garmin Personal API)
     summaries_list = (
         client.get_json("/usersummary-service/v2/dailysummaries", {"startDate": start_date, "endDate": end_date})
         or client.get_daily_summaries(start_date, end_date)
@@ -225,6 +250,18 @@ def sync_personal_api_to_db(client: GarminPersonalClient, db_path: Path, days_ba
             dk = row.get("calendarDate")
             if dk:
                 summary_map[dk] = row
+
+    sleep_range_list = (
+        client.get_json("/sleep-service/sleep/dailySleep", {"startDate": start_date, "endDate": end_date})
+        or client.get_json("/sleep-service/sleep/dailySleep", {"fromDate": start_date, "untilDate": end_date})
+        or []
+    )
+    sleep_range_map = {}
+    if isinstance(sleep_range_list, list):
+        for row in sleep_range_list:
+            dk = row.get("calendarDate")
+            if dk:
+                sleep_range_map[dk] = row
 
     steps_map = {}
     steps_list = client.get_json(f"/usersummary-service/stats/steps/daily/{start_date}/{end_date}") or []
@@ -241,11 +278,14 @@ def sync_personal_api_to_db(client: GarminPersonalClient, db_path: Path, days_ba
         if dk:
             hrv_map[dk] = row.get("lastNightAvg") or row.get("weeklyAvg")
 
-    activities = client.get_activities(start_date, end_date) or []
+    activities = (
+        client.get_activities(start_date, end_date)
+        or client.get_json("/activitylist-service/activities/search/activities", {"startDate": start_date, "endDate": end_date, "limit": 50})
+        or []
+    )
     maxmet = client.get_maxmet(start_date, end_date) or []
     weights = client.get_weight_range(start_date, end_date) or {}
 
-    # Chunk stress in 7-day windows to respect Garmin's ~28-day cap
     stress_map = {}
     cursor = today - datetime.timedelta(days=days_back - 1)
     while cursor <= today:
@@ -263,15 +303,17 @@ def sync_personal_api_to_db(client: GarminPersonalClient, db_path: Path, days_ba
         for row in maxmet:
             dk = row.get("calendarDate")
             generic = row.get("generic") or {}
-            if dk and generic.get("vo2MaxValue"):
-                vo2_map[dk] = generic.get("vo2MaxValue")
+            v = generic.get("vo2MaxValue") or row.get("vo2MaxValue")
+            if dk and v:
+                vo2_map[dk] = v
 
     weight_map = {}
-    for row in (weights.get("dailyWeightSummaries") if isinstance(weights, dict) else []):
-        dk = row.get("calendarDate")
-        grams = (row.get("latestWeight") or {}).get("weight")
-        if dk and grams:
-            weight_map[dk] = round(grams / 1000.0, 2)
+    if isinstance(weights, dict):
+        for row in (weights.get("dailyWeightSummaries") or weights.get("dateWeightList") or []):
+            dk = row.get("calendarDate")
+            grams = (row.get("latestWeight") or {}).get("weight") or row.get("weight")
+            if dk and grams:
+                weight_map[dk] = round(grams / 1000.0, 2) if grams > 300 else round(grams, 2)
 
     days_updated = 0
     for offset in range(days_back - 1, -1, -1):
@@ -280,17 +322,31 @@ def sync_personal_api_to_db(client: GarminPersonalClient, db_path: Path, days_ba
         if not s:
             s = client.get_json("/usersummary-service/usersummary/daily", {"calendarDate": dk}) or {}
 
-        sleep = (
-            client.get_sleep_summary(dk)
+        sleep_raw = (
+            sleep_range_map.get(dk)
+            or client.get_sleep_summary(dk)
             or client.get_json("/sleep-service/sleep/dailySleep", {"calendarDate": dk})
             or {}
         )
-        dto = sleep.get("dailySleepDTO") or {}
-        deep = int(dto.get("deepSleepSeconds") or 0)
-        rem = int(dto.get("remSleepSeconds") or 0)
-        light = int(dto.get("lightSleepSeconds") or 0)
-        awake = int(dto.get("awakeSleepSeconds") or 0)
-        total_sleep = int(dto.get("sleepTimeSeconds") or (deep + rem + light))
+        dto = _extract_sleep_dto(sleep_raw, dk)
+
+        deep = int(_first_num(dto, "deepSleepSeconds", "deepSleepDurationInSeconds", default=0) or 0)
+        rem = int(_first_num(dto, "remSleepSeconds", "remSleepDurationInSeconds", default=0) or 0)
+        light = int(_first_num(dto, "lightSleepSeconds", "lightSleepDurationInSeconds", default=0) or 0)
+        awake = int(_first_num(dto, "awakeSleepSeconds", "awakeDurationInSeconds", default=0) or 0)
+        total_sleep = int(
+            _first_num(dto, "sleepTimeSeconds", "durationInSeconds", default=0)
+            or (deep + rem + light)
+            or _first_num(s, "sleepingSeconds", "measurableAsleepDuration", default=0)
+            or 0
+        )
+
+        resp_val = _first_num(dto, "averageRespirationValue", "avgRespirationValue", default=None) or _first_num(s, "avgWakingRespirationValue", "latestRespirationValue", default=None)
+        spo2_val = _first_num(dto, "averageSpO2Value", "avgSpo2", default=None) or _first_num(s, "averageSpo2", "latestSpo2", default=None)
+        if spo2_val is None:
+            spo2_resp = client.get_spo2(dk) or {}
+            if isinstance(spo2_resp, dict):
+                spo2_val = _first_num(spo2_resp, "averageSpO2", "latestSpO2", "averageSpo2Value", default=None)
 
         hrv_val = hrv_map.get(dk)
         if hrv_val is None:
@@ -302,7 +358,6 @@ def sync_personal_api_to_db(client: GarminPersonalClient, db_path: Path, days_ba
         bb_val = s.get("bodyBatteryHighestValue")
         stress_val = stress_map.get(dk) or s.get("averageStressLevel")
 
-        # Only insert a day if Garmin actually returned at least one real metric for that date
         if any(v is not None and v != 0 for v in (hrv_val, rhr_val, steps_val, total_sleep, bb_val, stress_val)):
             conn.execute("""
                 INSERT OR REPLACE INTO daily_metrics (
@@ -314,16 +369,10 @@ def sync_personal_api_to_db(client: GarminPersonalClient, db_path: Path, days_ba
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 dk, "Garmin Personal API",
-                hrv_val,
-                rhr_val,
-                dto.get("averageRespirationValue"),
-                dto.get("averageSpO2Value"),
-                vo2_map.get(dk),
-                weight_map.get(dk),
-                bb_val,
-                stress_val,
-                total_sleep,
-                28800,
+                hrv_val, rhr_val, resp_val, spo2_val,
+                vo2_map.get(dk), weight_map.get(dk),
+                bb_val, stress_val,
+                total_sleep, 28800,
                 deep, rem, light, awake,
                 None,
                 s.get("totalKilocalories"),

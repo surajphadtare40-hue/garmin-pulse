@@ -13,7 +13,8 @@ import sqlite3
 from pathlib import Path
 from garmin_personal_api import GarminPersonalClient, GarminPersonalAPIError, init_db, sync_personal_api_to_db
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
+_HERE = Path(__file__).resolve().parent
+ROOT_DIR = _HERE.parent if _HERE.name == 'backend' else _HERE
 DB_PATH = ROOT_DIR / "garmin_pulse.db"
 SEED_JSON = ROOT_DIR / "garmin_data.json"
 PORT = int(os.environ.get("GARMIN_PULSE_PORT", "8765"))

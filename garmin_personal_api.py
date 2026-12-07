@@ -208,7 +208,7 @@ def init_db(db_path: Path) -> sqlite3.Connection:
 
 def sync_personal_api_to_db(client: GarminPersonalClient, db_path: Path, days_back: int = 14) -> dict:
     conn = init_db(db_path)
-    today = datetime.date.today()
+    today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=13))).date()
     start_date = (today - datetime.timedelta(days=days_back - 1)).isoformat()
     end_date = today.isoformat()
     now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
